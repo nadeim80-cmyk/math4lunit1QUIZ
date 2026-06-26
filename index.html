@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Quiz – Unit One | Engineer Nadeim</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #1a1a4e;
+    --deep: #0d0d2b;
+    --gold: #FFD700;
+    --mint: #00e5c8;
+    --coral: #FF6B6B;
+    --purple: #9B59B6;
+    --green: #2ECC71;
+    --orange: #FF9F43;
+    --card-bg: rgba(255,255,255,0.06);
+    --correct: #2ECC71;
+    --wrong: #FF6B6B;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--deep);
+    font-family: 'Nunito', sans-serif;
+    color: #fff;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── STARFIELD ── */
+  #stars-canvas {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 0; pointer-events: none;
+  }
+
+  /* ── GEOMETRIC DECO ── */
+  .geo {
+    position: fixed; z-index: 0; pointer-events: none;
+    opacity: 0.08;
+  }
+  .geo-1 { top: -80px; left: -80px; width: 320px; height: 320px;
+    background: var(--mint); border-radius: 50%; }
+  .geo-2 { bottom: -60px; right: -60px; width: 260px; height: 260px;
+    background: var(--gold); clip-path: polygon(50% 0%,100% 100%,0% 100%); }
+  .geo-3 { top: 40%; left: -40px; width: 140px; height: 140px;
+    background: var(--coral); transform: rotate(45deg); }
+  .geo-4 { top: 20%; right: -50px; width: 180px; height: 180px;
+    background: var(--purple); clip-path: polygon(25% 0%,75% 0%,100% 50%,75% 100%,25% 100%,0% 50%); }
+
+  /* ── WRAPPER ── */
+  #app {
+    position: relative; z-index: 1;
+    max-width: 820px; margin: 0 auto;
+    padding: 20px 16px 60px;
+  }
+
+  /* ── HEADER BAND ── */
+  .header-band {
+    background: linear-gradient(135deg, var(--gold) 0%, #ff9500 100%);
+    border-radius: 20px; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 24px;
+    box-shadow: 0 6px 30px rgba(255,215,0,0.35);
+  }
+  .header-brand { font-family:'Fredoka One',cursive; font-size:1.1rem; color:#1a1a4e; }
+  .header-brand span { display:block; font-size:.75rem; font-family:'Nunito',sans-serif; font-weight:700; }
+  .header-badge {
+    background:#1a1a4e; color:var(--gold);
+    font-family:'Fredoka One',cursive; font-size:.95rem;
+    padding:6px 14px; border-radius:30px;
+  }
+
+  /* ── SCREEN PANELS ── */
+  .screen { display:none; animation: fadeUp .5s ease both; }
+  .screen.active { display:block; }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(24px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* ── NAME SCREEN ── */
+  .hero-title {
+    font-family:'Fredoka One',cursive;
+    font-size:clamp(2rem,6vw,3.2rem);
+    text-align:center; line-height:1.1;
+    background: linear-gradient(135deg,var(--gold),var(--mint));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    margin-bottom:8px;
+  }
+  .hero-sub { text-align:center; font-size:1rem; color:#aac; margin-bottom:32px; }
+
+  .name-card {
+    background: var(--card-bg);
+    border: 2px solid rgba(255,215,0,0.25);
+    border-radius: 24px; padding: 36px 32px;
+    backdrop-filter: blur(10px);
+    max-width:480px; margin:0 auto;
+  }
+  .name-card label { display:block; font-weight:800; font-size:1.05rem; margin-bottom:10px; color:var(--gold); }
+  .name-card input {
+    width:100%; padding:14px 18px;
+    background:rgba(255,255,255,0.1);
+    border:2px solid rgba(255,255,255,0.2);
+    border-radius:14px; color:#fff; font-size:1.1rem; font-family:'Nunito',sans-serif;
+    outline:none; transition:.3s;
+  }
+  .name-card input:focus { border-color:var(--gold); background:rgba(255,215,0,0.08); }
+
+  .btn-start {
+    display:block; width:100%; margin-top:20px;
+    padding:16px; border:none; border-radius:16px;
+    background:linear-gradient(135deg,var(--gold),#ff9500);
+    color:#1a1a4e; font-family:'Fredoka One',cursive;
+    font-size:1.3rem; cursor:pointer;
+    box-shadow:0 6px 24px rgba(255,215,0,0.4);
+    transition:transform .2s, box-shadow .2s;
+  }
+  .btn-start:hover { transform:translateY(-3px); box-shadow:0 10px 32px rgba(255,215,0,0.55); }
+
+  /* ── QUIZ SCREEN ── */
+  .quiz-top {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:20px; gap:12px; flex-wrap:wrap;
+  }
+  .q-counter {
+    font-family:'Fredoka One',cursive; font-size:1rem;
+    background:rgba(255,215,0,0.12); border:1px solid var(--gold);
+    padding:6px 16px; border-radius:30px; color:var(--gold);
+  }
+  .progress-wrap { flex:1; min-width:140px; height:10px;
+    background:rgba(255,255,255,0.1); border-radius:10px; overflow:hidden; }
+  .progress-bar { height:100%; border-radius:10px;
+    background:linear-gradient(90deg,var(--mint),var(--gold));
+    transition:width .5s ease; }
+  .score-badge {
+    font-weight:800; font-size:.95rem;
+    background:rgba(46,204,113,0.15); border:1px solid var(--green);
+    color:var(--green); padding:6px 14px; border-radius:30px;
+  }
+
+  /* question card */
+  .q-card {
+    background:var(--card-bg);
+    border:2px solid rgba(255,255,255,0.1);
+    border-radius:24px; padding:28px 26px;
+    backdrop-filter:blur(8px);
+    margin-bottom:18px;
+  }
+  .q-tag {
+    display:inline-block; font-size:.72rem; font-weight:800;
+    letter-spacing:.08em; text-transform:uppercase;
+    background:rgba(0,229,200,0.15); color:var(--mint);
+    border:1px solid var(--mint); border-radius:20px;
+    padding:3px 12px; margin-bottom:12px;
+  }
+  .q-text { font-size:1.1rem; font-weight:700; line-height:1.55; color:#e8e8ff; }
+  .q-src { font-size:.75rem; color:#8898bb; margin-top:6px; font-style:italic; }
+
+  /* options */
+  .options-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:22px; }
+  @media(max-width:500px){ .options-grid{ grid-template-columns:1fr; } }
+
+  .opt-btn {
+    position:relative; padding:14px 18px;
+    background:rgba(255,255,255,0.07);
+    border:2px solid rgba(255,255,255,0.15);
+    border-radius:16px; color:#e8e8ff;
+    font-family:'Nunito',sans-serif; font-size:1rem; font-weight:700;
+    cursor:pointer; text-align:left; transition:.25s;
+    display:flex; align-items:center; gap:12px;
+  }
+  .opt-btn:hover:not(:disabled) {
+    background:rgba(255,215,0,0.12);
+    border-color:var(--gold); color:var(--gold);
+    transform:translateY(-2px);
+  }
+  .opt-letter {
+    width:30px; height:30px; border-radius:50%;
+    background:rgba(255,255,255,0.1);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Fredoka One',cursive; font-size:.95rem; flex-shrink:0;
+  }
+  .opt-btn.correct { background:rgba(46,204,113,0.18); border-color:var(--correct); color:var(--correct); }
+  .opt-btn.correct .opt-letter { background:var(--correct); color:#fff; }
+  .opt-btn.wrong { background:rgba(255,107,107,0.18); border-color:var(--wrong); color:var(--wrong); }
+  .opt-btn.wrong .opt-letter { background:var(--wrong); color:#fff; }
+  .opt-btn:disabled { cursor:not-allowed; transform:none; }
+
+  /* feedback */
+  .feedback-box {
+    border-radius:16px; padding:14px 18px; margin-top:14px;
+    font-weight:700; font-size:1rem; display:none; align-items:center; gap:10px;
+  }
+  .feedback-box.show { display:flex; }
+  .feedback-box.ok { background:rgba(46,204,113,0.15); border:1px solid var(--correct); color:var(--correct); }
+  .feedback-box.bad { background:rgba(255,107,107,0.15); border:1px solid var(--wrong); color:var(--wrong); }
+
+  /* hint */
+  .hint-row { display:flex; justify-content:flex-end; margin-top:10px; }
+  .hint-btn {
+    padding:8px 18px; border-radius:30px; border:2px solid var(--orange);
+    background:rgba(255,159,67,0.1); color:var(--orange);
+    font-family:'Nunito',sans-serif; font-weight:800; font-size:.88rem;
+    cursor:pointer; transition:.25s; display:flex; align-items:center; gap:6px;
+  }
+  .hint-btn:hover { background:rgba(255,159,67,0.2); transform:scale(1.04); }
+  .hint-box {
+    background:rgba(255,159,67,0.1); border:2px dashed var(--orange);
+    border-radius:14px; padding:13px 16px; margin-top:10px;
+    color:#ffc878; font-size:.92rem; line-height:1.5; display:none;
+  }
+  .hint-box.show { display:block; }
+
+  /* next btn */
+  .btn-next {
+    display:block; margin:18px auto 0;
+    padding:13px 40px; border:none; border-radius:50px;
+    background:linear-gradient(135deg,var(--mint),#00b5a0);
+    color:#0d2d2a; font-family:'Fredoka One',cursive; font-size:1.15rem;
+    cursor:pointer; box-shadow:0 4px 20px rgba(0,229,200,0.35);
+    transition:.25s;
+  }
+  .btn-next:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(0,229,200,0.5); }
+  .btn-next { display:none; }
+  .btn-next.show { display:block; }
+
+  /* ── RESULT SCREEN ── */
+  .result-hero { text-align:center; padding:16px 0 28px; }
+  .trophy { font-size:4.5rem; margin-bottom:12px; filter:drop-shadow(0 0 20px gold); }
+  .result-title {
+    font-family:'Fredoka One',cursive;
+    font-size:clamp(1.8rem,5vw,2.8rem);
+    background:linear-gradient(135deg,var(--gold),var(--mint));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .student-name-label { font-size:1rem; color:#aac; margin-top:6px; }
+
+  /* score ring */
+  .ring-wrap { display:flex; justify-content:center; margin:24px 0; }
+  .ring-svg { width:170px; height:170px; }
+  .ring-bg { fill:none; stroke:rgba(255,255,255,0.08); stroke-width:12; }
+  .ring-fg { fill:none; stroke-width:12; stroke-linecap:round; transition:stroke-dashoffset 1.2s ease; }
+  .ring-pct { font-family:'Fredoka One',cursive; font-size:2.1rem; fill:#fff; dominant-baseline:middle; text-anchor:middle; }
+  .ring-label { font-size:.7rem; fill:#aac; dominant-baseline:middle; text-anchor:middle; }
+
+  /* stats grid */
+  .stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:26px; }
+  .stat-card {
+    background:var(--card-bg); border-radius:18px; padding:18px 10px;
+    text-align:center; border:1px solid rgba(255,255,255,0.1);
+  }
+  .stat-icon { font-size:1.8rem; margin-bottom:6px; }
+  .stat-val { font-family:'Fredoka One',cursive; font-size:1.7rem; }
+  .stat-lbl { font-size:.75rem; color:#8898bb; margin-top:2px; }
+  .stat-card.correct-c .stat-val { color:var(--correct); }
+  .stat-card.wrong-c .stat-val { color:var(--wrong); }
+  .stat-card.total-c .stat-val { color:var(--gold); }
+
+  /* corrections */
+  .corrections-title {
+    font-family:'Fredoka One',cursive; font-size:1.25rem; color:var(--coral);
+    margin-bottom:14px; display:flex; align-items:center; gap:8px;
+  }
+  .corr-item {
+    background:rgba(255,107,107,0.08); border:1px solid rgba(255,107,107,0.25);
+    border-radius:16px; padding:16px 18px; margin-bottom:12px;
+  }
+  .corr-q { font-weight:800; color:#e8e8ff; font-size:.95rem; margin-bottom:8px; }
+  .corr-row { display:flex; gap:10px; flex-wrap:wrap; font-size:.88rem; }
+  .corr-your { color:var(--wrong); font-weight:700; }
+  .corr-right { color:var(--correct); font-weight:700; }
+
+  /* whatsapp btn */
+  .btn-wa {
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    width:100%; padding:16px; border:none; border-radius:18px;
+    background:linear-gradient(135deg,#25D366,#128C7E);
+    color:#fff; font-family:'Fredoka One',cursive; font-size:1.2rem;
+    cursor:pointer; box-shadow:0 6px 24px rgba(37,211,102,0.35);
+    margin-top:24px; transition:.25s; text-decoration:none;
+  }
+  .btn-wa:hover { transform:translateY(-3px); box-shadow:0 10px 32px rgba(37,211,102,0.5); }
+
+  .btn-retry {
+    display:block; text-align:center; margin-top:14px;
+    padding:13px; border-radius:18px; border:2px solid rgba(255,255,255,0.2);
+    background:rgba(255,255,255,0.05); color:#aac;
+    font-family:'Fredoka One',cursive; font-size:1.05rem;
+    cursor:pointer; transition:.25s;
+  }
+  .btn-retry:hover { background:rgba(255,255,255,0.1); color:#fff; border-color:rgba(255,255,255,0.4); }
+
+  /* confetti dots */
+  .confetti-dot {
+    position:fixed; width:10px; height:10px; border-radius:50%;
+    pointer-events:none; z-index:9999;
+    animation: confettiFall 2.5s ease-out forwards;
+  }
+  @keyframes confettiFall {
+    0%   { transform:translateY(-30px) rotate(0deg); opacity:1; }
+    100% { transform:translateY(100vh) rotate(720deg); opacity:0; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+<div class="geo geo-1"></div>
+<div class="geo geo-2"></div>
+<div class="geo geo-3"></div>
+<div class="geo geo-4"></div>
+
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="header-band">
+    <div class="header-brand">
+      ENGINEER NADEIM
+      <span>📞 01061782782</span>
+    </div>
+    <div class="header-badge">🧮 Grade 4 Math</div>
+  </div>
+
+  <!-- ── SCREEN: NAME ── -->
+  <div id="screen-name" class="screen active">
+    <div class="hero-title">🌟 Math Challenge!</div>
+    <div class="hero-sub">Unit One – Numbers &amp; Place Value</div>
+    <div class="name-card">
+      <label for="student-name">✏️ Enter Your Name</label>
+      <input id="student-name" type="text" placeholder="Type your full name here…" />
+      <button class="btn-start" onclick="startQuiz()">🚀 Start Quiz!</button>
+    </div>
+  </div>
+
+  <!-- ── SCREEN: QUIZ ── -->
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-top">
+      <div class="q-counter" id="q-counter">Question 1 / 10</div>
+      <div class="progress-wrap"><div class="progress-bar" id="progress-bar" style="width:10%"></div></div>
+      <div class="score-badge">✅ Score: <span id="score-live">0</span></div>
+    </div>
+
+    <div class="q-card">
+      <span class="q-tag" id="q-tag">MCQ</span>
+      <div class="q-text" id="q-text">Loading…</div>
+      <div class="q-src" id="q-src"></div>
+
+      <div class="hint-row">
+        <button class="hint-btn" onclick="toggleHint()">💡 Hint</button>
+      </div>
+      <div class="hint-box" id="hint-box"></div>
+
+      <div class="options-grid" id="options-grid"></div>
+      <div class="feedback-box" id="feedback-box"></div>
+    </div>
+
+    <button class="btn-next" id="btn-next" onclick="nextQ()">Next ➜</button>
+  </div>
+
+  <!-- ── SCREEN: RESULT ── -->
+  <div id="screen-result" class="screen">
+    <div class="result-hero">
+      <div class="trophy" id="trophy-emoji">🏆</div>
+      <div class="result-title" id="result-title">Excellent Work!</div>
+      <div class="student-name-label">Student: <strong id="result-name"></strong></div>
+    </div>
+
+    <div class="ring-wrap">
+      <svg class="ring-svg" viewBox="0 0 170 170">
+        <circle class="ring-bg" cx="85" cy="85" r="70"/>
+        <circle class="ring-fg" id="ring-fg" cx="85" cy="85" r="70"
+          stroke="url(#rg)" stroke-dasharray="439.82" stroke-dashoffset="439.82"
+          transform="rotate(-90 85 85)"/>
+        <defs>
+          <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FFD700"/>
+            <stop offset="100%" stop-color="#00e5c8"/>
+          </linearGradient>
+        </defs>
+        <text class="ring-pct" id="ring-pct" x="85" y="80">0%</text>
+        <text class="ring-label" x="85" y="100">Score</text>
+      </svg>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card total-c">
+        <div class="stat-icon">📝</div>
+        <div class="stat-val" id="stat-total">10</div>
+        <div class="stat-lbl">Questions</div>
+      </div>
+      <div class="stat-card correct-c">
+        <div class="stat-icon">✅</div>
+        <div class="stat-val" id="stat-correct">0</div>
+        <div class="stat-lbl">Correct</div>
+      </div>
+      <div class="stat-card wrong-c">
+        <div class="stat-icon">❌</div>
+        <div class="stat-val" id="stat-wrong">0</div>
+        <div class="stat-lbl">Wrong</div>
+      </div>
+    </div>
+
+    <div id="corrections-section"></div>
+
+    <a id="wa-link" class="btn-wa" href="#" target="_blank">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+      </svg>
+      Send Result on WhatsApp
+    </a>
+    <button class="btn-retry" onclick="retryQuiz()">🔄 Try Again</button>
+  </div>
+
+</div>
+
+<script>
+/* ── STARFIELD ── */
+(function(){
+  const c = document.getElementById('stars-canvas');
+  const ctx = c.getContext('2d');
+  let stars = [];
+  function resize(){ c.width=innerWidth; c.height=innerHeight; }
+  resize(); addEventListener('resize',resize);
+  for(let i=0;i<160;i++) stars.push({
+    x:Math.random()*9999, y:Math.random()*9999,
+    r:Math.random()*1.5+.3, a:Math.random(), da:(.002+Math.random()*.003)*(Math.random()<.5?1:-1)
+  });
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    stars.forEach(s=>{
+      s.a=Math.max(.1,Math.min(1,s.a+s.da));
+      if(s.a<=.1||s.a>=1) s.da*=-1;
+      ctx.beginPath(); ctx.arc(s.x%c.width,s.y%c.height,s.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(255,255,255,${s.a})`; ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ── QUIZ DATA ── */
+const QUESTIONS = [
+  {
+    text: "The digit in the ten thousands place in the number 6,387,512 is ___",
+    options: ["A. 3", "B. 4", "C. 7", "D. 8"],
+    correct: 3,
+    hint: "Break 6,387,512 by place value: Millions | Hundred-thousands | Ten-thousands | Thousands | Hundreds | Tens | Units. Count from the right: unit, tens, hundreds, thousands… what is the 5th digit?",
+    src: "[El-Menia 23]"
+  },
+  {
+    text: "Milliard is the smallest ___ digit number.",
+    options: ["A. 5", "B. 10", "C. 9", "D. 8"],
+    correct: 1,
+    hint: "1 Milliard = 1,000,000,000 — how many digits does that number have? Count the zeros plus the 1!",
+    src: "[Cairo 23]"
+  },
+  {
+    text: "The place value of the digit 6 in 56,724,033 is ___",
+    options: ["A. Thousands", "B. Hundred Thousands", "C. Millions", "D. Ten Millions"],
+    correct: 2,
+    hint: "Write out 56,724,033 and label each digit's place. Start from the right: units → tens → hundreds → thousands → ten-thousands → hundred-thousands → millions…",
+    src: "[El-Beheira – Math Inspection 23]"
+  },
+  {
+    text: "The value of the digit 3 in 53,496,752 is ___",
+    options: ["A. 30", "B. 30,000", "C. 3,000,000", "D. 300,000"],
+    correct: 2,
+    hint: "Find where the 3 sits in 53,496,752. Is it in the millions column? If yes, its value = 3 × 1,000,000.",
+    src: "[Aswan 23]"
+  },
+  {
+    text: "Rounding the number 34,089 to the nearest Ten Thousand is ___",
+    options: ["A. 34,000", "B. 34,090", "C. 30,000", "D. 35,000"],
+    correct: 2,
+    hint: "Look at the thousands digit in 34,089. It is 4. Since 4 < 5, we round DOWN — keep the ten-thousands digit the same and replace all digits after it with zeros.",
+    src: "[Cairo – Heliopolis 23]"
+  },
+  {
+    text: "The standard form of: three hundred thirty-two million, forty-five thousand, two hundred five is ___",
+    options: ["A. 205,045,332", "B. 332,045,205", "C. 231,430,24", "D. 231,043,042"],
+    correct: 1,
+    hint: "Build it in parts: 332,000,000 + 45,000 + 205 = ? Add carefully column by column.",
+    src: "[Cairo – Helwan 24]"
+  },
+  {
+    text: "Rounding 32,582,346 to the nearest Million equals ___",
+    options: ["A. 30,000,000", "B. 32,600,000", "C. 32,000,000", "D. 33,000,000"],
+    correct: 3,
+    hint: "Look at the hundred-thousands digit of 32,582,346. It is 5. Since 5 ≥ 5, we round UP the millions digit: 32 → 33, so the answer is 33,000,000.",
+    src: "[Cairo – Misr El-Kadima 24]"
+  },
+  {
+    text: "Rounding 765,017 to the nearest Hundred Thousand is ___",
+    options: ["A. 770,000", "B. 800,000", "C. 700,000", "D. 760,000"],
+    correct: 1,
+    hint: "Look at the ten-thousands digit of 765,017. It is 6. Since 6 ≥ 5, round the hundred-thousands digit UP: 7 → 8. So 800,000.",
+    src: "[Alex. – Al-Agamy 23]"
+  },
+  {
+    text: "[6 × 1,000,000] + [5 × 100,000] + [3 × 1,000] + [2 × 100] = ___",
+    options: ["A. 2,305,600", "B. 3,605,200", "C. 6,305,200", "D. 6,503,200"],
+    correct: 3,
+    hint: "Calculate each part: 6×1,000,000 = 6,000,000 | 5×100,000 = 500,000 | 3×1,000 = 3,000 | 2×100 = 200. Now add: 6,000,000 + 500,000 + 3,000 + 200 = ?",
+    src: "[Port Said 24]"
+  },
+  {
+    text: "The smallest number formed from the digits 9, 4, 2, 6, 0, 5, 1 is ___",
+    options: ["A. 0,124,569", "B. 1,024,569", "C. 1,024,956", "D. 9,654,210"],
+    correct: 1,
+    hint: "To make the SMALLEST number, arrange all digits in ascending order — but remember a number can NOT start with zero! Put the smallest non-zero digit first, then place 0, then the rest ascending.",
+    src: "[Giza 24]"
+  }
+];
+
+/* ── STATE ── */
+let studentName = '';
+let current = 0;
+let score = 0;
+let answers = []; // {chosen, correct}
+let hintShown = false;
+
+/* ── NAV ── */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById(id);
+  el.classList.add('active');
+}
+
+function startQuiz(){
+  studentName = document.getElementById('student-name').value.trim();
+  if(!studentName){ alert('Please enter your name first! ✏️'); return; }
+  current=0; score=0; answers=[];
+  show('screen-quiz');
+  renderQ();
+}
+
+function renderQ(){
+  const q = QUESTIONS[current];
+  document.getElementById('q-counter').textContent = `Question ${current+1} / ${QUESTIONS.length}`;
+  document.getElementById('progress-bar').style.width = `${((current+1)/QUESTIONS.length)*100}%`;
+  document.getElementById('score-live').textContent = score;
+  document.getElementById('q-tag').textContent = 'MCQ';
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-src').textContent = q.src;
+  document.getElementById('hint-box').textContent = q.hint;
+  document.getElementById('hint-box').classList.remove('show');
+  hintShown = false;
+
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  q.options.forEach((opt,i)=>{
+    const letters=['A','B','C','D'];
+    const btn=document.createElement('button');
+    btn.className='opt-btn';
+    btn.innerHTML=`<span class="opt-letter">${letters[i]}</span><span>${opt.replace(/^[ABCD]\.\s*/,'')}</span>`;
+    btn.onclick=()=>choose(i,btn);
+    grid.appendChild(btn);
+  });
+
+  const fb=document.getElementById('feedback-box');
+  fb.className='feedback-box'; fb.textContent='';
+  document.getElementById('btn-next').classList.remove('show');
+}
+
+function toggleHint(){
+  const box=document.getElementById('hint-box');
+  hintShown=!hintShown;
+  box.classList.toggle('show',hintShown);
+}
+
+function choose(idx, btnEl){
+  const q=QUESTIONS[current];
+  const allBtns=document.querySelectorAll('.opt-btn');
+  allBtns.forEach(b=>b.disabled=true);
+
+  const isCorrect=(idx===q.correct);
+  if(isCorrect){ score++; btnEl.classList.add('correct'); }
+  else {
+    btnEl.classList.add('wrong');
+    allBtns[q.correct].classList.add('correct');
+  }
+  answers.push({question:q.text, chosen:q.options[idx], correct:q.options[q.correct], ok:isCorrect});
+
+  const fb=document.getElementById('feedback-box');
+  if(isCorrect){
+    fb.className='feedback-box ok show';
+    fb.innerHTML='🎉 Correct! Well done!';
+    launchConfetti();
+  } else {
+    fb.className='feedback-box bad show';
+    fb.innerHTML=`❌ Not quite! The correct answer is <strong>${q.options[q.correct]}</strong>`;
+  }
+  document.getElementById('btn-next').classList.add('show');
+  document.getElementById('score-live').textContent=score;
+}
+
+function nextQ(){
+  current++;
+  if(current<QUESTIONS.length){ renderQ(); }
+  else { showResult(); }
+}
+
+/* ── RESULT ── */
+function showResult(){
+  show('screen-result');
+  const pct=Math.round((score/QUESTIONS.length)*100);
+  const wrong=QUESTIONS.length-score;
+
+  document.getElementById('result-name').textContent=studentName;
+  document.getElementById('stat-total').textContent=QUESTIONS.length;
+  document.getElementById('stat-correct').textContent=score;
+  document.getElementById('stat-wrong').textContent=wrong;
+
+  // trophy + title
+  const emojis=['😢','😕','🙂','😊','🌟','🏆'];
+  const level=Math.floor(pct/20);
+  const titles=['Keep Trying!','Good Effort!','Well Done!','Great Job!','Excellent!','Outstanding!'];
+  document.getElementById('trophy-emoji').textContent=emojis[level]||'🏆';
+  document.getElementById('result-title').textContent=titles[level]||'Outstanding!';
+
+  // ring animation
+  setTimeout(()=>{
+    const circumference=439.82;
+    const offset=circumference-(circumference*pct/100);
+    const ring=document.getElementById('ring-fg');
+    ring.style.strokeDashoffset=offset;
+    ring.style.stroke= pct>=70?'url(#rg)':'var(--coral)';
+    document.getElementById('ring-pct').textContent=pct+'%';
+  },300);
+
+  // corrections
+  const wrongAnswers=answers.filter(a=>!a.ok);
+  const sec=document.getElementById('corrections-section');
+  if(wrongAnswers.length===0){
+    sec.innerHTML=`<div style="text-align:center;padding:20px;font-family:'Fredoka One',cursive;font-size:1.1rem;color:var(--correct)">🎊 Perfect Score! You got everything right!</div>`;
+  } else {
+    let html=`<div class="corrections-title">❌ Review Your Mistakes (${wrongAnswers.length})</div>`;
+    wrongAnswers.forEach(a=>{
+      html+=`<div class="corr-item">
+        <div class="corr-q">${a.question.substring(0,80)}…</div>
+        <div class="corr-row">
+          <span class="corr-your">Your answer: ${a.chosen}</span>
+          <span style="color:#666">→</span>
+          <span class="corr-right">✅ Correct: ${a.correct}</span>
+        </div>
+      </div>`;
+    });
+    sec.innerHTML=html;
+  }
+
+  // WhatsApp link
+  const msg=encodeURIComponent(
+    `📊 *Math Quiz Result*\n`+
+    `👤 Student: ${studentName}\n`+
+    `📚 Grade 4 – Unit One\n`+
+    `✅ Correct: ${score}/${QUESTIONS.length}\n`+
+    `❌ Wrong: ${wrong}/${QUESTIONS.length}\n`+
+    `🎯 Score: ${pct}%\n`+
+    (wrongAnswers.length>0 ? `\n📝 *Mistakes:*\n${wrongAnswers.map(a=>`• ${a.question.substring(0,50)}…\n  My answer: ${a.chosen} | Correct: ${a.correct}`).join('\n')}\n` : '\n🎉 Perfect score!\n')+
+    `\n👨‍🏫 Engineer Nadeim | 01061782782`
+  );
+  document.getElementById('wa-link').href=`https://wa.me/201061782782?text=${msg}`;
+
+  if(pct===100) launchConfetti(80);
+}
+
+function retryQuiz(){
+  current=0; score=0; answers=[];
+  show('screen-quiz');
+  renderQ();
+}
+
+/* ── CONFETTI ── */
+function launchConfetti(count=20){
+  const colors=['#FFD700','#00e5c8','#FF6B6B','#9B59B6','#FF9F43','#2ECC71'];
+  for(let i=0;i<count;i++){
+    setTimeout(()=>{
+      const d=document.createElement('div');
+      d.className='confetti-dot';
+      d.style.cssText=`
+        left:${Math.random()*100}vw;
+        top:${Math.random()*30}vh;
+        background:${colors[Math.floor(Math.random()*colors.length)]};
+        width:${6+Math.random()*10}px;
+        height:${6+Math.random()*10}px;
+        animation-duration:${1.5+Math.random()*2}s;
+        animation-delay:${Math.random()*.5}s;
+      `;
+      document.body.appendChild(d);
+      setTimeout(()=>d.remove(),3000);
+    },i*30);
+  }
+}
+</script>
+</body>
+</html>
